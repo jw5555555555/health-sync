@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">HealthSync</string>
+    <string name="widget_hydration_name">快速喝水记录</string>
+    <string name="widget_hydration_desc">桌面一键记录饮水量，自动同步到 Health Connect 与服务器</string>
+</resources>

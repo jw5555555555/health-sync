@@ -1,0 +1,21 @@
+# Android / Gradle
+android-app/.gradle/
+android-app/.kotlin/
+android-app/local.properties
+android-app/.idea/
+android-app/build/
+android-app/app/build/
+*.iml
+
+# Build / Release artifacts
+dist/
+*.apk
+*.aab
+
+# Python Server
+server/__pycache__/
+server/data/
+*.db
+*.db-wal
+*.db-shm
+*.pyc
