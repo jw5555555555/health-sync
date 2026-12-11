@@ -12,14 +12,9 @@ dist/
 *.apk
 *.aab
 
-# Python Server
-server/__pycache__/
-server/data/
+# Companion Server (Rust) & SQLite
+server-rs/target/
+server-rs/data/
 *.db
 *.db-wal
 *.db-shm
-*.pyc
-
-# Rust Server
-server-rs/target/
-server-rs/data/

@@ -1,6 +1,6 @@
 # HealthSync Companion Server (Rust / Raspberry Pi Ubuntu 版)
 
-面向树莓派（Raspberry Pi 4/5，Ubuntu Server ARM64）的高性能、低内存占用 HealthSync 伴生接收服务端，与 `server/server.py` 保持 **100% REST API 协议与 SQLite 数据库 Schema 兼容**。
+面向树莓派（Raspberry Pi 4/5，Ubuntu Server ARM64）的高性能、低内存占用 HealthSync 伴生接收服务端（静态内置 SQLite WAL，零外部运行时依赖）。
 
 ---
 
@@ -63,7 +63,7 @@ sudo systemctl enable --now healthsync
 sudo systemctl status healthsync
 ```
 
-> **从旧版 Python `server.py` 迁移**：直接将原 `healthsync.db`（连同可选的 `-wal`/`-shm`）复制到 `/var/lib/healthsync/healthsync.db` 并设置属主 `chown healthsync:healthsync /var/lib/healthsync/healthsync.db*` 即可无缝接管，原有记录完全保留。
+> **已有数据库迁移**：若此前已生成旧版 `healthsync.db`（连同可选的 `-wal`/`-shm`），直接复制到 `/var/lib/healthsync/healthsync.db` 并执行 `chown healthsync:healthsync /var/lib/healthsync/healthsync.db*` 即可无缝接管并自动补建覆盖索引，原有记录完全保留。
 
 ---
 

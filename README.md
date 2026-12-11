@@ -1,10 +1,9 @@
 # HealthSync（OPPO ColorOS / Watch S 个人健康同步与训练伴侣）
 
-HealthSync 是一套面向 **OPPO ColorOS** 与 **OPPO Watch S** 深度优化的个人健康数据同步、饮水提醒与健身记录方案，包含三个核心组件：
+HealthSync 是一套面向 **OPPO ColorOS** 与 **OPPO Watch S** 深度优化的个人健康数据同步、饮水提醒与健身记录方案，包含两个核心组件：
 
 1. **`android-app/`**（`v1.2.0`）：原生 Android App（Kotlin + Jetpack Compose + Material 3 / ColorOS Aquamorphic UI + Health Connect SDK `1.1.0` + WorkManager）。支持全量 40 种 Health Connect 原始数据增量同步、超省电喝水记录与手表交互通知、以及健身房力量+心肺记录。
-2. **`server-rs/`**（**推荐生产部署**）：基于 Rust（Axum + Tokio + 静态内置 SQLite WAL）编写的高性能伴生接收服务端，专为 **树莓派 Ubuntu (ARM64)** 与低功耗自托管服务器优化。与 Python 版服务端保持 100% REST API 及数据库 Schema 兼容。
-3. **`server/`**：零第三方依赖的 Python 3 标准库接收服务端（SQLite WAL + GZIP 解压 + Bearer Token 鉴权 + 内置仪表盘），适合本地快速联调与原型验证。
+2. **`server-rs/`**：基于 Rust（Axum + Tokio + 静态内置 SQLite WAL）编写的高性能伴生接收服务端，专为 **树莓派 Ubuntu (ARM64)** 与低功耗自托管服务器优化，支持 GZIP 解压、分块传输、Bearer Token 鉴权、幂等去重与内置统计仪表盘。
 
 ---
 
@@ -13,11 +12,10 @@ HealthSync 是一套面向 **OPPO ColorOS** 与 **OPPO Watch S** 深度优化的
 ```text
 healthsync/
 ├── android-app/   # Android 客户端源码（Kotlin + Jetpack Compose）
-├── server-rs/     # Rust 高性能伴生服务端（推荐部署于树莓派 Ubuntu）
-│   ├── src/       # Axum 异步服务、SQLite 读写分离池、RawValue 零拷贝直通、统计缓存
-│   ├── deploy/    # systemd 服务单元（healthsync.service）与环境变量模板
-│   └── tests/     # 集成测试（鉴权、GZIP 炸弹防护、并发读写、旧库兼容等）
-└── server/        # Python 3 零依赖参考服务端与单元测试
+└── server-rs/     # Rust 高性能伴生服务端（面向树莓派 Ubuntu 优化）
+    ├── src/       # Axum 异步服务、SQLite 读写分离池、RawValue 零拷贝直通、统计缓存
+    ├── deploy/    # systemd 服务单元（healthsync.service）与环境变量模板
+    └── tests/     # 集成测试（鉴权、GZIP 炸弹防护、并发读写、Schema 升级兼容等）
 ```
 
 ---
@@ -43,22 +41,20 @@ healthsync/
 
 ## 快速开始
 
-### 第一步：部署伴生接收服务端
-
-#### 方式 A：Rust 高性能服务端（推荐，适用于树莓派 Ubuntu）
+### 第一步：部署伴生接收服务端（Rust / 树莓派 Ubuntu）
 
 针对树莓派 ARM64 硬件与 SD 卡/SSD I/O 做了专门优化：
 - **SQLite WAL 单写多读池 + `prepare_cached`**：1 个 `BEGIN IMMEDIATE` 写连接与多个 `query_only` 读连接分离，读写互不阻塞；启用 `synchronous=NORMAL`、`temp_store=MEMORY`、`mmap_size=128MiB` 与局部覆盖索引。
 - **零拷贝 JSON 直通（`RawValue`）**：写入不构建中间 DOM 树，读取 `/api/v1/records` 直接透传数据库中的 JSON 字符串，大幅降低 CPU 与堆内存开销。
 - **代际防竞态统计缓存 + 有界流式 GZIP 解压**：`/api/v1/health`、`/api/v1/stats` 与仪表盘微秒级响应；严格限制解压字节上限防止 OOM；支持 `SIGINT`/`SIGTERM` 优雅停机与自动 WAL Checkpoint。
 
-在树莓派 Ubuntu 上编译与运行（详细 `systemd` 配置参见 [`server-rs/README.md`](server-rs/README.md)）：
+在树莓派 Ubuntu 上编译与运行（详细 `systemd` 常驻配置参见 [`server-rs/README.md`](server-rs/README.md)）：
 
 ```bash
 cd server-rs
 RUSTFLAGS="-C target-cpu=native" cargo build --release
 
-# 直接运行测试或启动服务
+# 运行测试或启动服务
 cargo test
 ./target/release/healthsync-server \
   --host 0.0.0.0 \
@@ -67,21 +63,7 @@ cargo test
   --db /var/lib/healthsync/healthsync.db
 ```
 
-> **从 Python 版平滑迁移**：可直接将旧版 `server/data/healthsync.db` 拷贝给 Rust 服务端使用，表结构完全兼容。
-
-#### 方式 B：Python 3 零依赖服务端（适合本地快速联调）
-
-无需安装任何第三方依赖或编译器，直接运行：
-
-```bash
-cd server
-python3 server.py --host 0.0.0.0 --port 8765 --token your-secret-token --db data/healthsync.db
-
-# 运行 Python 服务端单元测试
-python3 -m unittest discover -s server -p "test_*.py" -v
-```
-
-启动后，浏览器访问 `http://<服务器IP>:8765/` 即可查看实时同步统计仪表盘。
+启动后，浏览器访问 `http://<树莓派或服务器IP>:8765/` 即可查看实时同步统计仪表盘。
 
 ---
 
@@ -116,7 +98,7 @@ python3 -m unittest discover -s server -p "test_*.py" -v
 
 ## REST API 同步协议
 
-如需自建兼容后端，核心需实现以下接口（完整行为可参考 [`server-rs/src/handlers.rs`](server-rs/src/handlers.rs) 与 [`server/server.py`](server/server.py)）：
+如需自建兼容后端，核心需实现以下接口（完整行为可参考 [`server-rs/src/handlers.rs`](server-rs/src/handlers.rs)）：
 
 | 方法与路径 | 鉴权 | 说明 |
 |---|---|---|

@@ -1,17 +1,17 @@
 # AGENTS.md — HealthSync
 
 ## Project Overview
-HealthSync is a personal, battery-efficient Android health & fitness companion built specifically for **OPPO ColorOS 17** and **OPPO Watch S**, paired with a zero-dependency self-hosted receiver server:
+HealthSync is a personal, battery-efficient Android health & fitness companion built specifically for **OPPO ColorOS 17** and **OPPO Watch S**, paired with a high-performance Rust self-hosted receiver server:
 1. **Health Connect Raw Data Sync**: Incremental delta sync of 40 Health Connect record types via per-type `ChangesToken` + GZIP batched JSON uploads.
 2. **Quick Water Logging & Watch S Reminders**: In-app quick log, zero-polling ColorOS desktop widget (`RemoteViews`), and interactive push notifications (`+150ml / +250ml / +500ml`) mirrored to OPPO Watch S.
 3. **Gym Workout Logger**: Bottom-tab module tailored to a 2-day badminton strength & cardio split (Mon Lower+Core, Thu Upper+Cardio), with per-set weight/reps steppers, persistent machine/seat gear notes, foreground rest timer, and server sync (`record_type = "workout_log"`).
-4. **Companion Server**: Python 3 stdlib HTTP + SQLite (WAL) receiver with Bearer token auth, GZIP decompression, idempotent upserts, and built-in status dashboard.
+4. **Companion Server (`server-rs/`)**: Rust (Axum + Tokio + bundled SQLite WAL) receiver optimized for Raspberry Pi Ubuntu with Bearer token auth, bounded streaming GZIP decompression, `RawValue` zero-copy JSON pass-through, idempotent upserts, and built-in status dashboard.
 
 ---
 
 ## Tech Stack
 - **Android (`android-app/`)**: Kotlin `2.0.21`, AGP `8.9.1`, Gradle `8.11.1`, `compileSdk = 36`, `targetSdk = 36`, `minSdk = 28`, Jetpack Compose BOM `2024.12.01`, Material 3, `androidx.health.connect:connect-client:1.1.0`, `androidx.work:work-runtime-ktx:2.10.0`, `androidx.datastore:datastore-preferences:1.1.2`, `okhttp:4.12.0`, `kotlinx-serialization-json:1.7.3`.
-- **Server (`server/`)**: Python 3.13 standard library only (`http.server`, `sqlite3`, `gzip`, `unittest`). Zero third-party packages.
+- **Server (`server-rs/`)**: Rust `2021` (`axum 0.8`, `tokio 1`, `rusqlite 0.34` bundled SQLite WAL, `serde_json` `raw_value`, `flate2`, `tower-http`, `clap`). Zero external runtime dependencies.
 - **Local Windows Toolchain**:
   - JDK 17: `%USERPROFILE%\.local\android-tools\jdk17`
   - Android SDK: `%LOCALAPPDATA%\Android\Sdk` (API 35 & 36, `build-tools;36.0.0`, `platform-tools`)
@@ -22,11 +22,11 @@ HealthSync is a personal, battery-efficient Android health & fitness companion b
 ## Commands
 
 ```powershell
-# 1. Server unit tests (always run after server or protocol changes)
-python -m unittest discover -s server -p "test_*.py" -v
+# 1. Server unit & integration tests (always run after server or protocol changes)
+cd server-rs; cargo test; cargo clippy --all-targets -- -D warnings
 
 # 2. Run companion server locally
-python server/server.py --host 0.0.0.0 --port 8765 --token dev-token --db server/data/healthsync.db
+cd server-rs; cargo run --release -- --host 0.0.0.0 --port 8765 --token dev-token --db data/healthsync.db
 
 # 3. Build R8-optimized Release APK (recommended; ~3.3 MB, signed with debug key for sideload)
 cd android-app
@@ -80,8 +80,8 @@ gdrive mutate upload "dist\HealthSync-v<versionName>-release.apk" --mime-type "a
   - `HealthSyncTheme.kt`: `LocalColorOsPalette` tokens (Aquamorphic Light `#F7F8FA`/`#FFFFFF` & AMOLED Dark `#000000`/`#191B1F`).
   - `HealthSyncScreen.kt`: Tab 1 (water hero card, Watch S reminder card, sync KPI, permissions, ColorOS guard, server config, energy policy, categories, logs).
   - `WorkoutScreen.kt`: Tab 2 (Mon/Thu switcher, active session hero, Fluid Cloud rest timer, set steppers, cardio card, workout history).
-- **`server/`**
-  - `server.py`, `test_server.py`: Companion receiver server and integration tests.
+- **`server-rs/`**
+  - `src/` (`main.rs`, `lib.rs`, `config.rs`, `db.rs`, `handlers.rs`, `models.rs`, `auth.rs`, `error.rs`), `tests/integration_test.rs`, `deploy/` (`healthsync.service`, `healthsync.env.example`): High-performance Rust companion receiver server optimized for Raspberry Pi Ubuntu.
 
 ---
 
@@ -138,12 +138,12 @@ Surface(
 ---
 
 ## Boundaries & Verification Checklist
-- **Never commit** `android-app/local.properties`, bearer tokens/secrets, or `server/data/*.db`.
-- **Keep `server/server.py` stdlib-only** and maintain `(device_id, uid)` idempotent upserts + GZIP/plain JSON compatibility.
+- **Never commit** `android-app/local.properties`, bearer tokens/secrets, or `server-rs/data/*.db`.
+- **Keep `server-rs/` self-contained** (bundled SQLite WAL) and maintain `(device_id, uid)` idempotent upserts + GZIP/chunked/plain JSON compatibility.
 - **Ask before** changing the `/api/v1/sync/batch` JSON schema or breaking existing DataStore preference keys.
 - **Release APK distribution**: Every time a release APK is packaged/released, copy `android-app/app/build/outputs/apk/release/app-release.apk` to `dist/HealthSync-v<versionName>-release.apk` and upload it to the Google Drive folder `HealthSync Releases` (ID: `1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb`, https://drive.google.com/drive/folders/1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb) via `gdrive mutate upload ... --parent 1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb`.
 - **Before finishing any task**, verify:
-  - [ ] `python -m unittest discover -s server -p "test_*.py" -v` passes
+  - [ ] `cd server-rs; cargo test; cargo clippy --all-targets -- -D warnings` passes
   - [ ] `.\gradlew.bat assembleRelease --no-daemon` succeeds (verifies Kotlin, R8 shrinking, and `lintVitalRelease`)
   - [ ] UI changes visually verified on MuMu Android 15 emulator via `screencap` + `adb pull`
   - [ ] When packaging a release APK: copied to `dist/HealthSync-v<versionName>-release.apk` and uploaded to Google Drive folder `HealthSync Releases` (`1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb`)
