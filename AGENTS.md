@@ -45,6 +45,10 @@ adb -s 127.0.0.1:16384 shell am start -n com.healthsync.app/.MainActivity
 # 6. Capture emulator screenshot on Windows PowerShell 5.1 (NEVER use `exec-out > file.png`)
 adb -s 127.0.0.1:16384 shell screencap -p /sdcard/shot.png
 adb -s 127.0.0.1:16384 pull /sdcard/shot.png shot.png
+
+# 7. Package & upload Release APK to Google Drive ("HealthSync Releases" folder)
+Copy-Item "android-app\app\build\outputs\apk\release\app-release.apk" "dist\HealthSync-v<versionName>-release.apk"
+gdrive mutate upload "dist\HealthSync-v<versionName>-release.apk" --mime-type "application/vnd.android.package-archive" --parent 1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb
 ```
 
 ---
@@ -137,7 +141,9 @@ Surface(
 - **Never commit** `android-app/local.properties`, bearer tokens/secrets, or `server/data/*.db`.
 - **Keep `server/server.py` stdlib-only** and maintain `(device_id, uid)` idempotent upserts + GZIP/plain JSON compatibility.
 - **Ask before** changing the `/api/v1/sync/batch` JSON schema or breaking existing DataStore preference keys.
+- **Release APK distribution**: Every time a release APK is packaged/released, copy `android-app/app/build/outputs/apk/release/app-release.apk` to `dist/HealthSync-v<versionName>-release.apk` and upload it to the Google Drive folder `HealthSync Releases` (ID: `1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb`, https://drive.google.com/drive/folders/1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb) via `gdrive mutate upload ... --parent 1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb`.
 - **Before finishing any task**, verify:
   - [ ] `python -m unittest discover -s server -p "test_*.py" -v` passes
   - [ ] `.\gradlew.bat assembleRelease --no-daemon` succeeds (verifies Kotlin, R8 shrinking, and `lintVitalRelease`)
   - [ ] UI changes visually verified on MuMu Android 15 emulator via `screencap` + `adb pull`
+  - [ ] When packaging a release APK: copied to `dist/HealthSync-v<versionName>-release.apk` and uploaded to Google Drive folder `HealthSync Releases` (`1zlVP7m5kQ9zykNS1XWrf1P8ZwM8r7Dqb`)

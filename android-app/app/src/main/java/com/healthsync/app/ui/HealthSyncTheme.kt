@@ -17,11 +17,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * ColorOS Aquamorphic Design tokens (ColorOS 14/15/16 inspired):
+ * ColorOS Aquamorphic Design tokens (ColorOS 15/16/17 inspired):
  * - Cool off-white canvas (#F7F8FA) with pure white floating cards (#FFFFFF) in Light Mode
  * - Pure black / deep obsidian canvas (#000000) with elevated charcoal cards (#191B1F) in Dark Mode
- * - Aquamorphic Blue (#007AFF / #0A84FF) & Water Cyan (#00B4D8) accents
- * - Generous 24dp card radii, capsule pills, subtle 0.5dp hairlines instead of heavy drop shadows
+ * - Aquamorphic Blue (#007AFF / #2E90FA) & Water Cyan (#00A8E8 / #38BDF8) accents
+ * - Generous 24dp card radii, capsule pills, subtle 0.6dp hairlines instead of heavy drop shadows
  */
 data class ColorOsPalette(
     val isDark: Boolean,
@@ -41,9 +41,12 @@ data class ColorOsPalette(
     val statusSuccessSoft: Color,
     val statusWarning: Color,
     val statusWarningSoft: Color,
+    val statusDanger: Color,
+    val statusDangerSoft: Color,
     val pillNeutralBg: Color,
     val fluidCapsuleBg: Color,
     val fluidCapsuleContent: Color,
+    val fluidCapsuleBorder: Color,
 )
 
 private val ColorOsLightPalette = ColorOsPalette(
@@ -64,9 +67,12 @@ private val ColorOsLightPalette = ColorOsPalette(
     statusSuccessSoft = Color(0xFFE6F8F1),
     statusWarning = Color(0xFFFF8F1F),
     statusWarningSoft = Color(0xFFFFF3E6),
+    statusDanger = Color(0xFFFF4D4F),
+    statusDangerSoft = Color(0xFFFFF1F0),
     pillNeutralBg = Color(0xFFF1F3F7),
     fluidCapsuleBg = Color(0xFF151922),
     fluidCapsuleContent = Color(0xFFFFFFFF),
+    fluidCapsuleBorder = Color(0xFF232836),
 )
 
 private val ColorOsDarkPalette = ColorOsPalette(
@@ -87,9 +93,12 @@ private val ColorOsDarkPalette = ColorOsPalette(
     statusSuccessSoft = Color(0xFF102B22),
     statusWarning = Color(0xFFFFA040),
     statusWarningSoft = Color(0xFF2F2112),
+    statusDanger = Color(0xFFFF6B6B),
+    statusDangerSoft = Color(0xFF331719),
     pillNeutralBg = Color(0xFF252932),
     fluidCapsuleBg = Color(0xFF222630),
     fluidCapsuleContent = Color(0xFFF4F6FA),
+    fluidCapsuleBorder = Color(0xFF343A48),
 )
 
 val LocalColorOsPalette = staticCompositionLocalOf { ColorOsLightPalette }
