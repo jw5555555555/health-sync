@@ -1,0 +1,27 @@
+[Unit]
+Description=HealthSync Companion Receiver Server (Rust)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=healthsync
+Group=healthsync
+WorkingDirectory=/var/lib/healthsync
+EnvironmentFile=/etc/healthsync/healthsync.env
+ExecStart=/usr/local/bin/healthsync-server
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+# Resource & Security Hardening (Raspberry Pi Ubuntu)
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/healthsync
+
+[Install]
+WantedBy=multi-user.target

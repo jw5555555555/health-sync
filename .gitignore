@@ -19,3 +19,7 @@ server/data/
 *.db-wal
 *.db-shm
 *.pyc
+
+# Rust Server
+server-rs/target/
+server-rs/data/
